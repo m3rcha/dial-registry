@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Dial — macOS Tweaks & Setup Builder</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Dial</span>
+          <span class="brand-sub">macOS 15+ Tweaks &amp; Registry</span>
+        </div>
+        <nav class="topbar-actions" aria-label="Links">
+          <a href="https://github.com/m3rcha/dial" target="_blank" rel="noreferrer">Download App</a>
+          <a href="https://github.com/m3rcha/dial-registry/tree/main/tweaks" target="_blank" rel="noreferrer">Submit Tweak</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="catalog-pane" aria-label="Tweak Catalog">
+        <div class="catalog-controls">
+          <div class="search-row">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search tweaks or defaults keys (e.g. autohide, AppleShowAllFiles)"
+              aria-label="Search tweaks"
+            />
+            <div class="source-tabs" role="tablist" aria-label="Source filter">
+              <button type="button" class="tab-btn active" data-source="all">All</button>
+              <button type="button" class="tab-btn" data-source="built-in">Built-in</button>
+              <button type="button" class="tab-btn" data-source="community">Community</button>
+            </div>
+          </div>
+
+          <div class="packs-row">
+            <span class="packs-label">Starter packs:</span>
+            <button type="button" class="pack-btn" data-pack="minimal-dev">Minimal Dev</button>
+            <button type="button" class="pack-btn" data-pack="presentation">Presentation</button>
+            <button type="button" class="pack-btn" data-pack="zero-anim">Zero Animation</button>
+            <button type="button" class="pack-btn subtle" id="clear-selection-btn">Clear</button>
+          </div>
+
+          <div id="category-pills" class="category-pills" aria-label="Categories"></div>
+        </div>
+
+        <div id="tweak-list" class="tweak-list" role="list"></div>
+      </section>
+
+      <aside class="builder-pane" aria-label="Setup Builder">
+        <div class="builder-card">
+          <div class="builder-head">
+            <h2>Setup Builder</h2>
+            <span id="selected-count" class="count-pill">0 selected</span>
+          </div>
+
+          <label class="field-label" for="setup-name">Setup name</label>
+          <input id="setup-name" type="text" value="My Dial Setup" maxlength="60" />
+
+          <div id="selected-summary" class="selected-summary">
+            <p class="empty-hint">Select tweaks from the catalog to build a shareable Setup Code.</p>
+          </div>
+
+          <div class="code-box-wrap">
+            <label class="field-label" for="setup-code-output">Setup Code</label>
+            <textarea
+              id="setup-code-output"
+              readonly
+              rows="4"
+              placeholder="dial:v1:..."
+            ></textarea>
+          </div>
+
+          <div class="builder-actions">
+            <button type="button" id="copy-code-btn" class="btn-primary" disabled>
+              Copy Setup Code
+            </button>
+            <a id="open-dial-link" class="btn-secondary disabled" href="#" aria-disabled="true">
+              Open in Dial
+            </a>
+          </div>
+          <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

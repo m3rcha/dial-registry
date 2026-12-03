@@ -1,0 +1,359 @@
+import { buildDeepLink, encodeSetupCode } from "./codec.js";
+
+const STARTER_PACKS = {
+  "minimal-dev": {
+    name: "Minimal Dev",
+    tweaks: [
+      { id: "dock.autohide", enabled: true },
+      { id: "dock.autohide-delay", enabled: true, params: { delay: 0 } },
+      { id: "dock.hide-recents", enabled: true },
+      { id: "finder.show-hidden-files", enabled: true },
+      { id: "finder.show-extensions", enabled: true },
+      { id: "finder.show-path-bar", enabled: true },
+      { id: "keyboard.disable-press-and-hold", enabled: true },
+      { id: "dev.expand-save-panel", enabled: true },
+    ],
+  },
+  presentation: {
+    name: "Presentation & Recording",
+    tweaks: [
+      { id: "desktop.hide-all-icons", enabled: true },
+      { id: "dock.autohide", enabled: true },
+      { id: "screenshots.disable-shadow", enabled: true },
+      { id: "screenshots.hide-thumbnail", enabled: true },
+    ],
+  },
+  "zero-anim": {
+    name: "Zero-Animation Speed",
+    tweaks: [
+      { id: "animations.instant-window-resize", enabled: true },
+      { id: "animations.disable-window-open", enabled: true },
+      { id: "animations.disable-dock-bounce", enabled: true },
+      { id: "animations.disable-quicklook-anim", enabled: true },
+    ],
+  },
+};
+
+const state = {
+  tweaks: [],
+  category: "All",
+  source: "all",
+  query: "",
+  selected: new Map(), // id -> { id, enabled: true, params: {} }
+};
+
+const els = {
+  search: document.getElementById("search-input"),
+  categoryPills: document.getElementById("category-pills"),
+  tweakList: document.getElementById("tweak-list"),
+  setupName: document.getElementById("setup-name"),
+  selectedCount: document.getElementById("selected-count"),
+  selectedSummary: document.getElementById("selected-summary"),
+  codeOutput: document.getElementById("setup-code-output"),
+  copyBtn: document.getElementById("copy-code-btn"),
+  openLink: document.getElementById("open-dial-link"),
+  feedback: document.getElementById("copy-feedback"),
+  clearBtn: document.getElementById("clear-selection-btn"),
+};
+
+async function init() {
+  const [coreRes, commRes] = await Promise.all([
+    fetch("./data/core-tweaks.json"),
+    fetch("./data/community.json"),
+  ]);
+  const core = (await coreRes.json()).map((t) => ({ ...t, source: "built-in" }));
+  const community = (await commRes.json()).map((t) => ({ ...t, source: "community" }));
+  state.tweaks = [...community, ...core];
+
+  renderCategoryPills();
+  bindEvents();
+  renderCatalog();
+  await updateSetupCode();
+}
+
+function bindEvents() {
+  els.search.addEventListener("input", (e) => {
+    state.query = e.target.value.trim().toLowerCase();
+    renderCatalog();
+  });
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.source = btn.dataset.source;
+      renderCatalog();
+    });
+  });
+
+  document.querySelectorAll(".pack-btn[data-pack]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pack = STARTER_PACKS[btn.dataset.pack];
+      if (!pack) return;
+      state.selected.clear();
+      els.setupName.value = pack.name;
+      for (const item of pack.tweaks) {
+        state.selected.set(item.id, {
+          id: item.id,
+          enabled: item.enabled ?? true,
+          params: item.params ? { ...item.params } : {},
+        });
+      }
+      renderCatalog();
+      await updateSetupCode();
+    });
+  });
+
+  els.clearBtn.addEventListener("click", async () => {
+    state.selected.clear();
+    renderCatalog();
+    await updateSetupCode();
+  });
+
+  els.setupName.addEventListener("input", () => {
+    updateSetupCode();
+  });
+
+  els.copyBtn.addEventListener("click", async () => {
+    if (!els.codeOutput.value) return;
+    await navigator.clipboard.writeText(els.codeOutput.value);
+    els.feedback.textContent = "Copied. Paste in Dial with ⇧⌘V.";
+    setTimeout(() => {
+      els.feedback.textContent = "";
+    }, 3000);
+  });
+}
+
+function renderCategoryPills() {
+  const categories = ["All", ...new Set(state.tweaks.map((t) => t.category))];
+  els.categoryPills.innerHTML = "";
+  for (const cat of categories) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-pill${state.category === cat ? " active" : ""}`;
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      state.category = cat;
+      renderCategoryPills();
+      renderCatalog();
+    });
+    els.categoryPills.appendChild(btn);
+  }
+}
+
+function filteredTweaks() {
+  return state.tweaks.filter((t) => {
+    if (state.source !== "all" && t.source !== state.source) return false;
+    if (state.category !== "All" && t.category !== state.category) return false;
+    if (!state.query) return true;
+    const hay = [
+      t.name,
+      t.description,
+      t.id,
+      ...(t.keywords ?? []),
+      ...t.operations.map((o) => `${o.domain} ${o.key}`),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(state.query);
+  });
+}
+
+function renderCatalog() {
+  const list = filteredTweaks();
+  els.tweakList.innerHTML = "";
+
+  if (list.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "tweak-row";
+    empty.textContent = "No tweaks match your current filter.";
+    els.tweakList.appendChild(empty);
+    return;
+  }
+
+  for (const tweak of list) {
+    const row = document.createElement("div");
+    row.className = "tweak-row";
+    row.setAttribute("role", "listitem");
+
+    const main = document.createElement("div");
+    main.className = "tweak-main";
+
+    const info = document.createElement("div");
+    const titleLine = document.createElement("div");
+    titleLine.className = "tweak-title-line";
+
+    const name = document.createElement("span");
+    name.className = "tweak-name";
+    name.textContent = tweak.name;
+    titleLine.appendChild(name);
+
+    if (tweak.source === "community") {
+      const badge = document.createElement("span");
+      badge.className = "badge-community";
+      badge.textContent = "Community";
+      titleLine.appendChild(badge);
+    }
+
+    const desc = document.createElement("p");
+    desc.className = "tweak-desc";
+    desc.textContent = tweak.description;
+
+    const meta = document.createElement("div");
+    meta.className = "tweak-meta";
+    const firstOp = tweak.operations[0];
+    meta.textContent = `${tweak.category} • ${firstOp.domain} ${firstOp.key}`;
+
+    info.append(titleLine, desc, meta);
+
+    const toggleWrap = document.createElement("label");
+    toggleWrap.className = "tweak-toggle";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = state.selected.has(tweak.id);
+    cb.ariaLabel = `Include ${tweak.name}`;
+    cb.addEventListener("change", async () => {
+      if (cb.checked) {
+        const defaults = {};
+        for (const p of tweak.parameters ?? []) {
+          defaults[p.id] = p.defaultValue;
+        }
+        state.selected.set(tweak.id, { id: tweak.id, enabled: true, params: defaults });
+      } else {
+        state.selected.delete(tweak.id);
+      }
+      renderCatalog();
+      await updateSetupCode();
+    });
+    toggleWrap.appendChild(cb);
+
+    main.append(info, toggleWrap);
+    row.appendChild(main);
+
+    if (cb.checked && tweak.parameters?.length) {
+      const paramsWrap = document.createElement("div");
+      paramsWrap.className = "param-controls";
+      const sel = state.selected.get(tweak.id);
+
+      for (const param of tweak.parameters) {
+        const item = document.createElement("label");
+        item.className = "param-item";
+        item.textContent = `${param.label}: `;
+
+        const currentVal = sel.params[param.id] ?? param.defaultValue;
+        if (param.control.kind === "slider") {
+          const input = document.createElement("input");
+          input.type = "range";
+          input.min = param.control.min;
+          input.max = param.control.max;
+          input.step = param.control.step;
+          input.value = currentVal;
+          const valSpan = document.createElement("span");
+          valSpan.textContent = `${currentVal}${param.control.unit ?? ""}`;
+          input.addEventListener("input", async () => {
+            const num = Number(input.value);
+            sel.params[param.id] = num;
+            valSpan.textContent = `${num}${param.control.unit ?? ""}`;
+            await updateSetupCode();
+          });
+          item.append(input, valSpan);
+        } else if (param.control.kind === "stepper") {
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = param.control.min;
+          input.max = param.control.max;
+          input.step = param.control.step;
+          input.value = currentVal;
+          input.addEventListener("change", async () => {
+            sel.params[param.id] = Number(input.value);
+            await updateSetupCode();
+          });
+          item.appendChild(input);
+        } else if (param.control.kind === "picker") {
+          const select = document.createElement("select");
+          for (const opt of param.control.options) {
+            const o = document.createElement("option");
+            o.value = String(opt.value);
+            o.textContent = opt.label;
+            o.selected = opt.value === currentVal;
+            select.appendChild(o);
+          }
+          select.addEventListener("change", async () => {
+            const matched = param.control.options.find(
+              (o) => String(o.value) === select.value
+            );
+            sel.params[param.id] = matched ? matched.value : select.value;
+            await updateSetupCode();
+          });
+          item.appendChild(select);
+        }
+        paramsWrap.appendChild(item);
+      }
+
+      row.appendChild(paramsWrap);
+    }
+
+    els.tweakList.appendChild(row);
+  }
+}
+
+async function updateSetupCode() {
+  const count = state.selected.size;
+  els.selectedCount.textContent = `${count} selected`;
+
+  els.selectedSummary.innerHTML = "";
+  if (count === 0) {
+    const p = document.createElement("p");
+    p.className = "empty-hint";
+    p.textContent = "Select tweaks from the catalog to build a shareable Setup Code.";
+    els.selectedSummary.appendChild(p);
+    els.codeOutput.value = "";
+    els.copyBtn.disabled = true;
+    els.openLink.classList.add("disabled");
+    els.openLink.setAttribute("aria-disabled", "true");
+    els.openLink.href = "#";
+    return;
+  }
+
+  const byID = new Map(state.tweaks.map((t) => [t.id, t]));
+  const tweaksPayload = [];
+
+  for (const sel of state.selected.values()) {
+    const chip = document.createElement("div");
+    chip.className = "selected-chip";
+    const title = document.createElement("span");
+    title.textContent = byID.get(sel.id)?.name ?? sel.id;
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.textContent = "✕";
+    removeBtn.ariaLabel = `Remove ${title.textContent}`;
+    removeBtn.addEventListener("click", async () => {
+      state.selected.delete(sel.id);
+      renderCatalog();
+      await updateSetupCode();
+    });
+    chip.append(title, removeBtn);
+    els.selectedSummary.appendChild(chip);
+
+    const entry = { id: sel.id, enabled: sel.enabled };
+    if (sel.params && Object.keys(sel.params).length > 0) {
+      entry.params = sel.params;
+    }
+    tweaksPayload.push(entry);
+  }
+
+  const payload = {
+    v: 1,
+    name: els.setupName.value.trim() || "Dial Setup",
+    tweaks: tweaksPayload,
+  };
+
+  const code = await encodeSetupCode(payload);
+  els.codeOutput.value = code;
+  els.copyBtn.disabled = false;
+  els.openLink.classList.remove("disabled");
+  els.openLink.setAttribute("aria-disabled", "false");
+  els.openLink.href = buildDeepLink(code);
+}
+
+init();
