@@ -170,8 +170,8 @@ function bindEvents() {
   els.copyBtn.addEventListener("click", async () => {
     if (!els.codeOutput.value) return;
     await navigator.clipboard.writeText(els.codeOutput.value);
-    els.copyBtn.textContent = "Copied ✓";
-    els.feedback.textContent = "Ready — paste in Dial with ⇧⌘V.";
+    els.copyBtn.textContent = "Copied";
+    els.feedback.textContent = "Copied to clipboard — paste in Dial with ⇧⌘V";
     setTimeout(() => {
       els.copyBtn.textContent = "Copy Setup Code";
       els.feedback.textContent = "";
@@ -353,7 +353,11 @@ function renderCatalog() {
     const meta = document.createElement("div");
     meta.className = "tweak-meta";
     const firstOp = tweak.operations[0];
-    meta.textContent = `${tweak.category} • ${firstOp.domain} ${firstOp.key}`;
+    const catSpan = document.createElement("span");
+    catSpan.textContent = tweak.category;
+    const keySpan = document.createElement("span");
+    keySpan.textContent = `${firstOp.domain} ${firstOp.key}`;
+    meta.append(catSpan, keySpan);
 
     info.append(titleLine, desc, meta);
 
@@ -478,7 +482,7 @@ async function updateSetupCode() {
     title.textContent = byID.get(sel.id)?.name ?? sel.id;
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
-    removeBtn.textContent = "✕";
+    removeBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5L10.5 10.5M10.5 3.5L3.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     removeBtn.ariaLabel = `Remove ${title.textContent}`;
     removeBtn.addEventListener("click", async () => {
       state.selected.delete(sel.id);

@@ -8,12 +8,13 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="ambient-canvas" aria-hidden="true"></div>
-
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true"></span>
+          <svg class="brand-glyph" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="7.25" stroke="currentColor" stroke-width="1.5" />
+            <path d="M9 9L13 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
           <span class="brand-name">Dial</span>
           <span class="brand-sub">macOS 15+</span>
         </div>
@@ -26,16 +27,15 @@
 
     <section class="hero" aria-label="Overview">
       <div class="hero-copy">
-        <h1>Tune macOS, share setups cleanly.</h1>
+        <h1>Tune macOS, share setups cleanly</h1>
         <p>
-          Pick declarative preferences below, dial in parameters, and copy a portable
-          <code>dial:v1:</code> Setup Code straight into Dial.
+          Pick declarative preferences below, adjust parameters, and copy a portable
+          <code>dial:v1:</code> Setup Code into Dial
         </p>
       </div>
 
       <div class="mac-preview" id="mac-preview" aria-label="Live setup preview">
         <div class="mac-menubar">
-          <span></span>
           <span>Finder</span>
           <span class="mac-clock" id="preview-clock">09:41</span>
         </div>
@@ -70,7 +70,7 @@
               <input
                 id="search-input"
                 type="search"
-                placeholder="Search tweaks or defaults keys (⌘K)"
+                placeholder="Search tweaks or defaults keys"
                 aria-label="Search tweaks"
               />
               <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
@@ -104,14 +104,14 @@
 
           <div class="builder-head" id="builder-head">
             <h2>Setup Builder</h2>
-            <span id="selected-count" class="count-pill">0 selected</span>
+            <span id="selected-count" class="count-meta">0 selected</span>
           </div>
 
           <label class="field-label" for="setup-name">Setup name</label>
           <input id="setup-name" type="text" value="My Dial Setup" maxlength="60" />
 
           <div id="selected-summary" class="selected-summary">
-            <p class="empty-hint">Select tweaks from the catalog to build a shareable Setup Code.</p>
+            <p class="empty-hint">Select tweaks from the catalog to build a Setup Code</p>
           </div>
 
           <div class="code-box-wrap">
