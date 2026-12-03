@@ -172,8 +172,9 @@ function renderCatalog() {
   }
 
   for (const tweak of list) {
+    const isSelected = state.selected.has(tweak.id);
     const row = document.createElement("div");
-    row.className = "tweak-row";
+    row.className = `tweak-row${isSelected ? " selected" : ""}`;
     row.setAttribute("role", "listitem");
 
     const main = document.createElement("div");
@@ -210,7 +211,8 @@ function renderCatalog() {
     toggleWrap.className = "tweak-toggle";
     const cb = document.createElement("input");
     cb.type = "checkbox";
-    cb.checked = state.selected.has(tweak.id);
+    cb.className = "dial-switch";
+    cb.checked = isSelected;
     cb.ariaLabel = `Include ${tweak.name}`;
     cb.addEventListener("change", async () => {
       if (cb.checked) {
