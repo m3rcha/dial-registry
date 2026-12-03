@@ -5,6 +5,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { buildAll, validateTweaks } from "../scripts/build-feed.mjs";
+import { projectMomentum, rubberband } from "../site/spring.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -80,4 +81,11 @@ test("RFC 1950 zlib Setup Code encoding starts with dial:v1: and 0x78 zlib heade
     .replace(/=+$/, "");
   const code = `dial:v1:${b64url}`;
   assert.ok(code.startsWith("dial:v1:"));
+});
+
+test("rubberband resists overshoot and projectMomentum preserves direction", () => {
+  const damped = rubberband(100, 280, 0.55);
+  assert.ok(damped > 0 && damped < 100);
+  assert.ok(projectMomentum(500) > 0);
+  assert.ok(projectMomentum(-500) < 0);
 });

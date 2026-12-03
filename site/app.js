@@ -1,4 +1,5 @@
 import { buildDeepLink, encodeSetupCode } from "./codec.js";
+import { projectMomentum, rubberband, SpringValue } from "./spring.js";
 
 const STARTER_PACKS = {
   "minimal-dev": {
@@ -39,11 +40,13 @@ const state = {
   category: "All",
   source: "all",
   query: "",
-  selected: new Map(), // id -> { id, enabled: true, params: {} }
+  selected: new Map(),
 };
 
 const els = {
   search: document.getElementById("search-input"),
+  sourceTabs: document.getElementById("source-tabs"),
+  tabIndicator: document.getElementById("tab-indicator"),
   categoryPills: document.getElementById("category-pills"),
   tweakList: document.getElementById("tweak-list"),
   setupName: document.getElementById("setup-name"),
@@ -54,7 +57,25 @@ const els = {
   openLink: document.getElementById("open-dial-link"),
   feedback: document.getElementById("copy-feedback"),
   clearBtn: document.getElementById("clear-selection-btn"),
+  builderCard: document.getElementById("builder-card"),
+  sheetGrabber: document.getElementById("sheet-grabber"),
+  builderHead: document.getElementById("builder-head"),
+  previewClock: document.getElementById("preview-clock"),
+  previewIcons: document.getElementById("preview-icons"),
+  previewWindow: document.getElementById("preview-window"),
+  previewDockWrap: document.getElementById("preview-dock-wrap"),
+  previewDockRecent: document.getElementById("preview-dock-recent"),
 };
+
+const tabXSpring = new SpringValue(0, { damping: 1.0, response: 0.28 });
+const tabWSpring = new SpringValue(0, { damping: 1.0, response: 0.28 });
+
+tabXSpring.onUpdate((x) => {
+  els.tabIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
+});
+tabWSpring.onUpdate((w) => {
+  els.tabIndicator.style.width = `${w}px`;
+});
 
 async function init() {
   const [coreRes, commRes] = await Promise.all([
@@ -67,11 +88,38 @@ async function init() {
 
   renderCategoryPills();
   bindEvents();
+  positionTabIndicator(document.querySelector(".tab-btn.active"), true);
+  initMobileSheet();
   renderCatalog();
   await updateSetupCode();
 }
 
+function positionTabIndicator(btn, immediate = false) {
+  if (!btn) return;
+  const x = btn.offsetLeft;
+  const w = btn.offsetWidth;
+  if (immediate) {
+    tabXSpring.snap(x);
+    tabWSpring.snap(w);
+  } else {
+    tabXSpring.animateTo(x);
+    tabWSpring.animateTo(w);
+  }
+}
+
 function bindEvents() {
+  window.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      els.search.focus();
+      els.search.select();
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    positionTabIndicator(document.querySelector(".tab-btn.active"), true);
+  });
+
   els.search.addEventListener("input", (e) => {
     state.query = e.target.value.trim().toLowerCase();
     renderCatalog();
@@ -79,9 +127,14 @@ function bindEvents() {
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
       state.source = btn.dataset.source;
+      positionTabIndicator(btn, false);
       renderCatalog();
     });
   });
@@ -117,11 +170,108 @@ function bindEvents() {
   els.copyBtn.addEventListener("click", async () => {
     if (!els.codeOutput.value) return;
     await navigator.clipboard.writeText(els.codeOutput.value);
-    els.feedback.textContent = "Copied. Paste in Dial with ⇧⌘V.";
+    els.copyBtn.textContent = "Copied ✓";
+    els.feedback.textContent = "Ready — paste in Dial with ⇧⌘V.";
     setTimeout(() => {
+      els.copyBtn.textContent = "Copy Setup Code";
       els.feedback.textContent = "";
-    }, 3000);
+    }, 2500);
   });
+}
+
+function initMobileSheet() {
+  const sheetY = new SpringValue(0, { damping: 0.85, response: 0.34 });
+  sheetY.onUpdate((y) => {
+    if (window.innerWidth <= 920) {
+      els.builderCard.style.transform = `translate3d(0, ${y}px, 0)`;
+    } else {
+      els.builderCard.style.transform = "";
+    }
+  });
+
+  const collapsedOffset = () => Math.max(240, els.builderCard.offsetHeight - 76);
+
+  const syncMode = () => {
+    if (window.innerWidth <= 920) {
+      sheetY.snap(collapsedOffset());
+    } else {
+      sheetY.snap(0);
+    }
+  };
+  syncMode();
+  window.addEventListener("resize", syncMode);
+
+  let dragging = false;
+  let startPointerY = 0;
+  let startSheetY = 0;
+  let history = [];
+
+  const handleDragTarget = (target) =>
+    target.closest("#sheet-grabber") || target.closest("#builder-head");
+
+  els.builderCard.addEventListener("pointerdown", (e) => {
+    if (window.innerWidth > 920 || !handleDragTarget(e.target)) return;
+    dragging = true;
+    sheetY.cancel();
+    els.builderCard.setPointerCapture(e.pointerId);
+    startPointerY = e.clientY;
+    startSheetY = sheetY.value;
+    history = [{ y: e.clientY, t: performance.now() }];
+  });
+
+  els.builderCard.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const maxOffset = collapsedOffset();
+    const raw = startSheetY + (e.clientY - startPointerY);
+    let next = raw;
+    if (raw < 0) {
+      next = rubberband(raw, 280, 0.45);
+    } else if (raw > maxOffset) {
+      next = maxOffset + rubberband(raw - maxOffset, 280, 0.45);
+    }
+    sheetY.snap(next);
+
+    const now = performance.now();
+    history.push({ y: e.clientY, t: now });
+    if (history.length > 5) history.shift();
+  });
+
+  const finishDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    const maxOffset = collapsedOffset();
+    let velocity = 0;
+    if (history.length >= 2) {
+      const first = history[0];
+      const last = history[history.length - 1];
+      const dt = (last.t - first.t) / 1000;
+      if (dt > 0.005) {
+        velocity = (last.y - first.y) / dt;
+      }
+    }
+    const projected = sheetY.value + projectMomentum(velocity, 0.992);
+    const target = projected > maxOffset / 2 ? maxOffset : 0;
+    sheetY.animateTo(target, { velocity, damping: 0.82, response: 0.32 });
+  };
+
+  els.builderCard.addEventListener("pointerup", finishDrag);
+  els.builderCard.addEventListener("pointercancel", finishDrag);
+
+  els.builderHead.addEventListener("click", () => {
+    if (window.innerWidth > 920) return;
+    const maxOffset = collapsedOffset();
+    const isCollapsed = sheetY.value > maxOffset / 2;
+    sheetY.animateTo(isCollapsed ? 0 : maxOffset, { damping: 0.88, response: 0.32 });
+  });
+}
+
+function updateMacPreview() {
+  const has = (id) => state.selected.has(id);
+  els.previewDockWrap.classList.toggle("autohide", has("dock.autohide"));
+  els.previewDockRecent.classList.toggle("hidden", has("dock.hide-recents"));
+  els.previewIcons.classList.toggle("hidden", has("desktop.hide-all-icons"));
+  els.previewWindow.classList.toggle("no-shadow", has("screenshots.disable-shadow"));
+  els.previewClock.textContent = has("menubar.clock-seconds") ? "09:41:27" : "09:41";
 }
 
 function renderCategoryPills() {
@@ -300,6 +450,7 @@ function renderCatalog() {
 }
 
 async function updateSetupCode() {
+  updateMacPreview();
   const count = state.selected.size;
   els.selectedCount.textContent = `${count} selected`;
 

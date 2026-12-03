@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <div class="ambient-canvas" aria-hidden="true"></div>
+
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
@@ -22,10 +24,41 @@
       </div>
     </header>
 
-    <section class="intro" aria-label="Overview">
-      <div class="intro-inner">
+    <section class="hero" aria-label="Overview">
+      <div class="hero-copy">
         <h1>Tune macOS, share setups cleanly.</h1>
-        <p>Pick declarative preferences below, adjust parameters, and copy a portable <code>dial:v1:</code> Setup Code into Dial.</p>
+        <p>
+          Pick declarative preferences below, dial in parameters, and copy a portable
+          <code>dial:v1:</code> Setup Code straight into Dial.
+        </p>
+      </div>
+
+      <div class="mac-preview" id="mac-preview" aria-label="Live setup preview">
+        <div class="mac-menubar">
+          <span></span>
+          <span>Finder</span>
+          <span class="mac-clock" id="preview-clock">09:41</span>
+        </div>
+        <div class="mac-desktop">
+          <div class="mac-icons" id="preview-icons">
+            <span class="mac-icon-chip" title="Desktop item"></span>
+            <span class="mac-icon-chip" title="Desktop item"></span>
+          </div>
+          <div class="mac-window" id="preview-window">
+            <div class="mac-traffic">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="mac-window-lines">
+              <span></span><span></span>
+            </div>
+          </div>
+        </div>
+        <div class="mac-dock-wrap" id="preview-dock-wrap">
+          <div class="mac-dock" id="preview-dock">
+            <span></span><span></span><span></span><span></span>
+            <span class="mac-dock-recent" id="preview-dock-recent"></span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -33,16 +66,21 @@
       <section class="catalog-pane" aria-label="Tweak Catalog">
         <div class="catalog-controls">
           <div class="search-row">
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Search tweaks or defaults keys (e.g. autohide, AppleShowAllFiles)"
-              aria-label="Search tweaks"
-            />
-            <div class="source-tabs" role="tablist" aria-label="Source filter">
-              <button type="button" class="tab-btn active" data-source="all">All</button>
-              <button type="button" class="tab-btn" data-source="built-in">Built-in</button>
-              <button type="button" class="tab-btn" data-source="community">Community</button>
+            <div class="search-field-wrap">
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search tweaks or defaults keys (⌘K)"
+                aria-label="Search tweaks"
+              />
+              <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
+            </div>
+
+            <div class="source-tabs" id="source-tabs" role="tablist" aria-label="Source filter">
+              <div class="tab-indicator" id="tab-indicator" aria-hidden="true"></div>
+              <button type="button" class="tab-btn active" data-source="all" role="tab" aria-selected="true">All</button>
+              <button type="button" class="tab-btn" data-source="built-in" role="tab" aria-selected="false">Built-in</button>
+              <button type="button" class="tab-btn" data-source="community" role="tab" aria-selected="false">Community</button>
             </div>
           </div>
 
@@ -60,9 +98,11 @@
         <div id="tweak-list" class="tweak-list" role="list"></div>
       </section>
 
-      <aside class="builder-pane" aria-label="Setup Builder">
-        <div class="builder-card">
-          <div class="builder-head">
+      <aside class="builder-pane" id="builder-pane" aria-label="Setup Builder">
+        <div class="builder-card" id="builder-card">
+          <div class="sheet-grabber" id="sheet-grabber" aria-hidden="true"><span></span></div>
+
+          <div class="builder-head" id="builder-head">
             <h2>Setup Builder</h2>
             <span id="selected-count" class="count-pill">0 selected</span>
           </div>
