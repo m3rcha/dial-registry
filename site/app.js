@@ -60,11 +60,6 @@ const els = {
   builderCard: document.getElementById("builder-card"),
   sheetGrabber: document.getElementById("sheet-grabber"),
   builderHead: document.getElementById("builder-head"),
-  previewClock: document.getElementById("preview-clock"),
-  previewIcons: document.getElementById("preview-icons"),
-  previewWindow: document.getElementById("preview-window"),
-  previewDockWrap: document.getElementById("preview-dock-wrap"),
-  previewDockRecent: document.getElementById("preview-dock-recent"),
 };
 
 const tabXSpring = new SpringValue(0, { damping: 1.0, response: 0.28 });
@@ -265,15 +260,6 @@ function initMobileSheet() {
   });
 }
 
-function updateMacPreview() {
-  const has = (id) => state.selected.has(id);
-  els.previewDockWrap.classList.toggle("autohide", has("dock.autohide"));
-  els.previewDockRecent.classList.toggle("hidden", has("dock.hide-recents"));
-  els.previewIcons.classList.toggle("hidden", has("desktop.hide-all-icons"));
-  els.previewWindow.classList.toggle("no-shadow", has("screenshots.disable-shadow"));
-  els.previewClock.textContent = has("menubar.clock-seconds") ? "09:41:27" : "09:41";
-}
-
 function renderCategoryPills() {
   const categories = ["All", ...new Set(state.tweaks.map((t) => t.category))];
   els.categoryPills.innerHTML = "";
@@ -454,7 +440,6 @@ function renderCatalog() {
 }
 
 async function updateSetupCode() {
-  updateMacPreview();
   const count = state.selected.size;
   els.selectedCount.textContent = `${count} selected`;
 
