@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-03T20:54:37Z",
+  "tweaks": [
+    {
+      "id": "community.dock.scroll-to-open",
+      "name": "Scroll Up on Dock Icon to Preview Windows",
+      "description": "Scroll upward on a Dock icon to reveal Exposé for that app's open windows.",
+      "category": "Dock",
+      "keywords": [
+        "dock",
+        "scroll-to-open",
+        "expose"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.dock",
+          "key": "scroll-to-open",
+          "valueType": "bool",
+          "onValue": true
+        }
+      ],
+      "restartServices": [
+        "Dock"
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.dock.spring-load-all",
+      "name": "Spring-Load All Dock Items",
+      "description": "Drag files onto any Dock app to bring it forward and open it automatically.",
+      "category": "Dock",
+      "keywords": [
+        "dock",
+        "enable-spring-load-actions-on-all-items",
+        "spring"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.dock",
+          "key": "enable-spring-load-actions-on-all-items",
+          "valueType": "bool",
+          "onValue": true
+        }
+      ],
+      "restartServices": [
+        "Dock"
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.finder.posix-title",
+      "name": "Show Full POSIX Path in Finder Title",
+      "description": "Display the full directory path in Finder window title bars.",
+      "category": "Finder",
+      "keywords": [
+        "finder",
+        "_FXShowPosixPathInTitle",
+        "path",
+        "title"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.finder",
+          "key": "_FXShowPosixPathInTitle",
+          "valueType": "bool",
+          "onValue": true
+        }
+      ],
+      "restartServices": [
+        "Finder"
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.finder.disable-animations",
+      "name": "Disable All Finder Animations",
+      "description": "Remove zoom and info-window animations inside Finder.",
+      "category": "Finder",
+      "keywords": [
+        "finder",
+        "DisableAllAnimations",
+        "speed"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.finder",
+          "key": "DisableAllAnimations",
+          "valueType": "bool",
+          "onValue": true
+        }
+      ],
+      "restartServices": [
+        "Finder"
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.window.titlebar-double-click",
+      "name": "Double-Click Title Bar to Zoom",
+      "description": "Maximize/zoom windows when double-clicking their title bar.",
+      "category": "Window & Mission Control",
+      "keywords": [
+        "window",
+        "AppleActionOnDoubleClick",
+        "maximize",
+        "zoom"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "NSGlobalDomain",
+          "key": "AppleActionOnDoubleClick",
+          "valueType": "string",
+          "onValue": "Maximize"
+        }
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.dev.textedit-plain-text",
+      "name": "Default TextEdit to Plain Text",
+      "description": "Open new TextEdit documents in Plain Text mode instead of Rich Text.",
+      "category": "Developer & Privacy",
+      "keywords": [
+        "textedit",
+        "RichText",
+        "plain",
+        "developer"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.TextEdit",
+          "key": "RichText",
+          "valueType": "int",
+          "onValue": 0,
+          "offValue": 1
+        }
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.dev.textedit-utf8",
+      "name": "Default TextEdit Encoding to UTF-8",
+      "description": "Open and save TextEdit files as UTF-8 by default.",
+      "category": "Developer & Privacy",
+      "keywords": [
+        "textedit",
+        "PlainTextEncoding",
+        "utf8"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.TextEdit",
+          "key": "PlainTextEncoding",
+          "valueType": "int",
+          "onValue": 4
+        },
+        {
+          "domain": "com.apple.TextEdit",
+          "key": "PlainTextEncodingForWrite",
+          "valueType": "int",
+          "onValue": 4
+        }
+      ],
+      "source": "community"
+    },
+    {
+      "id": "community.screenshots.disable-shadow-alt",
+      "name": "Always Save Screenshots to ~/Desktop",
+      "description": "Ensure macOS screenshot location points directly to Desktop.",
+      "category": "Screenshots",
+      "keywords": [
+        "screenshot",
+        "location",
+        "desktop"
+      ],
+      "riskLevel": "safe",
+      "operations": [
+        {
+          "domain": "com.apple.screencapture",
+          "key": "location",
+          "valueType": "string",
+          "onValue": "~/Desktop"
+        }
+      ],
+      "restartServices": [
+        "SystemUIServer"
+      ],
+      "source": "community"
+    }
+  ]
+}
